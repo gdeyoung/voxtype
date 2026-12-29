@@ -73,6 +73,7 @@ pub trait HotkeyListener: Send {
 /// Low-level-hook hotkey listener for Windows.
 pub struct WindowsHotkeyListener {
     target_vk: u16,
+    secondary_vk: Option<u16>,
     cancel_vk: Option<u16>,
     mode: ActivationMode,
     running: Arc<AtomicBool>,
@@ -87,9 +88,16 @@ impl WindowsHotkeyListener {
     pub fn new(config: &HotkeyConfig) -> Result<Self> {
         let target_vk = parse_vk(&config.key)
             .ok_or_else(|| HotkeyError::UnknownKey(config.key.clone()))?;
+        let secondary_vk = match config.secondary_key.as_deref() {
+            Some(name) => Some(
+                parse_vk(name).ok_or_else(|| HotkeyError::UnknownKey(name.to_string()))?,
+            ),
+            None => None,
+        };
         let cancel_vk = config.cancel_key.as_ref().and_then(|k| parse_vk(k));
         Ok(Self {
             target_vk,
+            secondary_vk,
             cancel_vk,
             mode: config.mode.clone(),
             running: Arc::new(AtomicBool::new(true)),
@@ -104,6 +112,7 @@ impl HotkeyListener for WindowsHotkeyListener {
         let (tx, rx) = mpsc::channel(16);
         let running = self.running.clone();
         let target_vk = self.target_vk;
+        let secondary_vk = self.secondary_vk;
         let cancel_vk = self.cancel_vk;
         let mode = self.mode.clone();
 
@@ -126,9 +135,11 @@ impl HotkeyListener for WindowsHotkeyListener {
                 pressed: false,
                 tx: tx.clone(),
                 target_vk,
+                secondary_vk,
                 cancel_vk,
                 mode,
-                copilot_chord: target_vk == COPILOT_SENTINEL_VK,
+                copilot_chord: target_vk == COPILOT_SENTINEL_VK
+                    || secondary_vk == Some(COPILOT_SENTINEL_VK),
                 pending: Vec::new(),
                 deadline: None,
                 confirmed: false,
@@ -312,7 +323,7 @@ impl HotkeyListener for WindowsHotkeyListener {
                                 let _ = st.tx.blocking_send(HotkeyEvent::Cancel);
                             }
                         }
-                        if vk == st.target_vk {
+                        if vk == st.target_vk || st.secondary_vk == Some(vk) {
                             match st.mode {
                                 ActivationMode::PushToTalk => {
                                     if is_down && !st.pressed {
@@ -342,6 +353,13 @@ impl HotkeyListener for WindowsHotkeyListener {
                                         let _ = st.tx.blocking_send(HotkeyEvent::Released);
                                     }
                                 }
+                            }
+
+                            // Consume the configured hotkey itself. In particular,
+                            // VK_APPS would otherwise open the context menu while
+                            // dictation is starting or stopping.
+                            if vk != COPILOT_SENTINEL_VK {
+                                return LRESULT(1);
                             }
                         }
                     }
@@ -455,6 +473,7 @@ struct HookState {
     pressed: bool,
     tx: mpsc::Sender<HotkeyEvent>,
     target_vk: u16,
+    secondary_vk: Option<u16>,
     cancel_vk: Option<u16>,
     mode: ActivationMode,
     // Copilot chord detection: LWin(0x5B) + LShift(0xA0) + F23(0x86)
@@ -579,6 +598,8 @@ fn parse_vk(name: &str) -> Option<u16> {
         // VK_LAUNCH_APP1. COPILOT_SENTINEL_VK selects the sequence detector;
         // it is never a real key code, so it cannot collide.
         "COPILOT" | "AI" => Some(COPILOT_SENTINEL_VK),
+        // Windows context-menu/Applications key (VK_APPS).
+        "APPS" => Some(VK_APPS.0 as u16),
         _ => {
             // Single letter or digit: 'A'..'Z' -> 0x41.., '0'..'9' -> 0x30..
             let c = name.chars().next()?.to_ascii_uppercase();
@@ -590,5 +611,15 @@ fn parse_vk(name: &str) -> Option<u16> {
                 None
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::parse_vk;
+
+    #[test]
+    fn apps_key_maps_to_windows_context_menu_vk() {
+        assert_eq!(parse_vk("APPS"), Some(0x5D));
     }
 }

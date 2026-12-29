@@ -25,6 +25,12 @@ pub struct HotkeyConfig {
     #[serde(default = "default_hotkey_key")]
     pub key: String,
 
+    /// Optional second hotkey key. Windows uses this as an alternative
+    /// push-to-talk key, which lets keyboards without the primary key share
+    /// the same recording behavior.
+    #[serde(default)]
+    pub secondary_key: Option<String>,
+
     /// Optional modifier keys that must also be held
     /// Examples: ["LEFTCTRL"], ["LEFTALT", "LEFTSHIFT"]
     #[serde(default)]
@@ -71,6 +77,7 @@ impl Default for HotkeyConfig {
     fn default() -> Self {
         Self {
             key: default_hotkey_key(),
+            secondary_key: None,
             modifiers: Vec::new(),
             mode: ActivationMode::default(),
             enabled: true,

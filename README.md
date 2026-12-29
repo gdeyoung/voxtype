@@ -17,13 +17,14 @@ binaries and the installer.
 
 - A **notification-area icon** in the system tray, drawn with the native
   Win32 `Shell_NotifyIconW` API. Clicking it opens the settings window; its
-  menu starts and stops dictation and quits the daemon. It is the app's one
-  front door on Windows — you never open more than one thing.
+  menu starts and stops dictation and quits the daemon. The Start menu also
+  provides separate **Voxtype** and **Voxtype Settings** shortcuts.
 - Native Win32 on-screen display (the waveform overlay), written directly
   against the `windows` crate — no Electron, no WPF, no Qt.
 - Global hotkey on the **Copilot key** (the physical key above the arrow
   keys), detected by sequence so the key still works as Copilot for
-  everything else.
+  everything else. On Windows, an optional secondary key such as the Razer
+  **APPS** key can be configured alongside it with `hotkey.secondary_key`.
 - Text output via `SendInput`, with a clipboard fallback.
 - A native **settings GUI** (`voxtype-settings-win.exe`) built on the same
   config schema the TUI uses.
@@ -32,8 +33,8 @@ binaries and the installer.
 
 ## The three binaries
 
-The install ships three executables, but they are not three applications to
-open. One of them is the app and the other two are helpers it starts:
+The install ships three executables: the daemon, its overlay helper, and a
+separate settings window:
 
 | Binary | What it is |
 | --- | --- |
@@ -41,9 +42,9 @@ open. One of them is the app and the other two are helpers it starts:
 | `voxtype-osd-win.exe` | The overlay renderer, a child the daemon supervises so a crash in the drawing code cannot take dictation down |
 | `voxtype-settings-win.exe` | The settings window, launched on demand |
 
-The daemon starts at sign-in and brings up the notification-area icon. That
-icon is the front door: it opens the settings window and carries the
-recording controls. Nothing else needs to be launched by hand.
+The daemon starts at sign-in and brings up the notification-area icon. The
+Start menu includes a **Voxtype** shortcut that starts the daemon and a
+separate **Voxtype Settings** shortcut that opens only the settings window.
 
 ## The notification-area icon
 
@@ -135,8 +136,8 @@ entry.
 2. Click that icon to open the settings window.
 3. Pick a transcription engine and a model on the **Engine** tab.
 4. Press **Save**. The daemon picks the change up on its next start.
-5. Hold the **Copilot key** and speak. Release it and the text lands in
-   whatever window has focus.
+5. Hold the **Copilot key** or the configured secondary **APPS** key and speak.
+   Release it and the text lands in whatever window has focus.
 
 ## Build from source
 
@@ -235,7 +236,24 @@ The daemon reads `~/.config/voxtype/config.toml`. The settings GUI edits
 that same file through the same validation the TUI uses, so the two can
 never disagree about what a valid value is.
 
+The Windows port supports a primary hotkey and an optional secondary hotkey.
+For example, the right Copilot key and the Razer APPS key can both trigger
+the same push-to-talk recording flow:
+
+```toml
+[hotkey]
+key = "COPILOT"
+secondary_key = "APPS"
 ```
+
+`APPS` is the Windows Applications key (`VK_APPS`, `0x5D`). Omit
+`secondary_key` to disable the alternative key. After changing either value,
+restart Voxtype. The same settings are available through the CLI:
+
+```
+voxtype config set hotkey.secondary_key APPS
+voxtype config get hotkey.key
+voxtype config get hotkey.secondary_key
 voxtype settings             # open the settings window
 voxtype config              # show the resolved config
 voxtype config get engine   # read one key

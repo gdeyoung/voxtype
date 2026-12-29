@@ -62,6 +62,7 @@ Source: "..\README.md"; DestDir: "{app}"; DestName: "README.md"; Flags: ignoreve
 Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE"; Flags: ignoreversion
 
 [Icons]
+Name: "{group}\Voxtype"; Filename: "{app}\{#AppExeName}"; Parameters: "daemon"
 Name: "{group}\Voxtype Settings"; Filename: "{app}\{#AppSettingsExeName}"
 Name: "{group}\Uninstall Voxtype"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\Voxtype Settings"; Filename: "{app}\{#AppSettingsExeName}"; Tasks: desktopicon

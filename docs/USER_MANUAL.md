@@ -1186,6 +1186,30 @@ Any key supported by the Linux evdev system can be used as a hotkey:
 
 *Note: Using Caps Lock may interfere with normal typing.
 
+### Windows secondary hotkey
+
+The Windows ARM64 port also accepts an optional secondary hotkey. This keeps
+the existing primary key working and gives another keyboard key the same
+push-to-talk behavior:
+
+```toml
+[hotkey]
+key = "COPILOT"
+secondary_key = "APPS"
+```
+
+`COPILOT` is the Copilot chord detector; `APPS` is the Windows Applications
+key (`VK_APPS`, `0x5D`). Either key can be held to record and released to
+transcribe. The secondary key is optional and is ignored when omitted.
+
+```bash
+voxtype config set hotkey.secondary_key APPS
+voxtype config get hotkey.secondary_key
+```
+
+Restart Voxtype after changing the setting. See
+[CONFIGURATION.md](CONFIGURATION.md#secondary_key) for the full reference.
+
 ### Finding Key Names
 
 Use `evtest` to find the event name of any key:

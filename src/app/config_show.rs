@@ -140,6 +140,7 @@ pub(crate) async fn show_config(config: &config::Config) -> anyhow::Result<()> {
 
     println!("[hotkey]");
     println!("  key = {:?}", config.hotkey.key);
+    println!("  secondary_key = {:?}", config.hotkey.secondary_key);
     println!("  modifiers = {:?}", config.hotkey.modifiers);
     println!("  mode = {:?}", config.hotkey.mode);
 

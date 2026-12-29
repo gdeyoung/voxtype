@@ -272,6 +272,39 @@ The main key to hold for recording. Must be a valid Linux evdev key name.
 key = "PAUSE"
 ```
 
+### secondary_key
+
+**Type:** String or unset
+**Default:** unset (disabled)
+**Required:** No
+**Platform:** Windows ARM64 port
+
+An optional alternative push-to-talk key. The primary `key` remains in force;
+`secondary_key` is not a chord and does not replace it. Both keys use the same
+activation mode and recording pipeline.
+
+```toml
+[hotkey]
+key = "COPILOT"
+secondary_key = "APPS"
+```
+
+This configuration lets the right Copilot key and the Razer Applications key
+both start and stop dictation. `APPS` maps to the Windows context-menu key
+(`VK_APPS`, `0x5D`); `COPILOT` uses the existing Copilot chord detector.
+Omit `secondary_key` to disable the alternative key.
+
+Set the value through the CLI with:
+
+```bash
+voxtype config set hotkey.secondary_key APPS
+voxtype config get hotkey.secondary_key
+```
+
+Restart Voxtype after changing the hotkey configuration. The Windows hook
+consumes the configured APPS key so using it for dictation does not open the
+context menu.
+
 **Mouse buttons:**
 
 The spare buttons on a mouse are ordinary evdev keycodes and can be used as the hotkey:

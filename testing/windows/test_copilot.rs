@@ -18,8 +18,8 @@ use std::time::Duration;
 use voxtype::config::{ActivationMode, HotkeyConfig};
 use voxtype::hotkey_windows::{HotkeyEvent, HotkeyListener, WindowsHotkeyListener};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
-    INPUT, INPUT_KEYBOARD, KEYBD_EVENT_FLAGS, KEYBDINPUT, KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP,
-    SendInput, VIRTUAL_KEY,
+    SendInput, INPUT, INPUT_KEYBOARD, KEYBDINPUT, KEYBD_EVENT_FLAGS, KEYEVENTF_EXTENDEDKEY,
+    KEYEVENTF_KEYUP, VIRTUAL_KEY,
 };
 
 const VK_LWIN: u16 = 0x5B;
@@ -151,5 +151,56 @@ fn main() {
     } else {
         println!("\n{failures} CHECK(S) FAILED");
         std::process::exit(1);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn copilot_and_apps_keys_trigger_listener() {
+        let config = HotkeyConfig {
+            key: "COPILOT".to_string(),
+            secondary_key: Some("APPS".to_string()),
+            mode: ActivationMode::PushToTalk,
+            ..Default::default()
+        };
+        let mut listener = WindowsHotkeyListener::new(&config).expect("listener");
+        let mut rx = listener.start().expect("start listener");
+        std::thread::sleep(Duration::from_millis(300));
+
+        send_key(0x5D, false);
+        let apps_pressed = wait_for(&mut rx, Duration::from_secs(2), is_pressed);
+        send_key(0x5D, true);
+        let apps_released = wait_for(&mut rx, Duration::from_secs(2), is_released);
+        assert!(
+            apps_pressed,
+            "secondary VK_APPS down did not start dictation"
+        );
+        assert!(apps_released, "secondary VK_APPS up did not stop dictation");
+
+        // Let a concurrently running daemon finish the first recording before
+        // injecting the primary key, so both paths are exercised independently.
+        std::thread::sleep(Duration::from_millis(1500));
+
+        send_key(VK_LWIN, false);
+        std::thread::sleep(Duration::from_millis(5));
+        send_key(VK_LSHIFT, false);
+        std::thread::sleep(Duration::from_millis(5));
+        send_key(VK_F23, false);
+        let copilot_pressed = wait_for(&mut rx, Duration::from_secs(2), is_pressed);
+        send_key(VK_F23, true);
+        send_key(VK_LSHIFT, true);
+        send_key(VK_LWIN, true);
+        let copilot_released = wait_for(&mut rx, Duration::from_secs(2), is_released);
+        assert!(
+            copilot_pressed,
+            "primary Copilot key did not start dictation"
+        );
+        assert!(
+            copilot_released,
+            "primary Copilot key did not stop dictation"
+        );
     }
 }

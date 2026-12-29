@@ -8,11 +8,12 @@ binaries could never start.
 - A **notification-area icon** in the system tray, drawn with the native
   Win32 `Shell_NotifyIconW` API. Clicking it opens the settings window; its
   menu starts and stops dictation, restarts the daemon so a setting that
-  needs a restart takes effect, and quits it. It is the app's one front door
-  on Windows
+  needs a restart takes effect, and quits it. The Start menu also provides
+  separate **Voxtype** and **Voxtype Settings** shortcuts.
 - Native Win32 on-screen display (waveform overlay), no Electron or Qt
 - Global hotkey on the **Copilot key**, detected by sequence so the key
-  still works as Copilot for everything else
+  still works as Copilot for everything else, plus an optional secondary
+  Windows hotkey such as the Razer **APPS** key (`hotkey.secondary_key`)
 - Text output via `SendInput`, with a clipboard fallback
 - A native **settings GUI** built on the same config schema the TUI uses
 - A per-user installer: no administrator rights, no UAC prompt
@@ -25,17 +26,19 @@ binaries could never start.
 ### Install
 
 Run `Voxtype-0.1.0-arm64-setup.exe`. It installs to
-`%LOCALAPPDATA%\Programs\Voxtype`, optionally registers the daemon to
+`%LOCALAPPDATA%\Programs\Voxtype`, creates Start-menu shortcuts for
+**Voxtype** and **Voxtype Settings**, optionally registers the daemon to
 start at sign-in, and opens the settings GUI so you can pick an engine.
 
 ### The three binaries
 
-The install ships three executables, but they are not three applications to
-open. `voxtype.exe` is the app: the command line and the background daemon
-that holds the hotkey, the overlay and the tray icon.
+The install ships three executables: the daemon, its overlay helper, and a
+separate settings window. `voxtype.exe` is the app: the command line and the
+background daemon that holds the hotkey, the overlay and the tray icon.
 `voxtype-osd-win.exe` is the overlay renderer, a supervised child so a crash
 in the drawing code cannot take dictation down.
-`voxtype-settings-win.exe` is the settings window, launched on demand.
+`voxtype-settings-win.exe` is the settings window, launched on demand and
+independent of the daemon.
 
 ### Not yet
 

@@ -7115,7 +7115,11 @@ impl Daemon {
         // Initialize hotkey listener (Linux: evdev, macOS: rdev, Windows: WH_KEYBOARD_LL)
         let mut hotkey_listener: Option<Box<dyn hotkey::HotkeyListener>> =
             if self.config.hotkey.enabled {
-                tracing::info!("Hotkey: {}", self.config.hotkey.key);
+                tracing::info!(
+                    "Hotkey: {} (secondary: {})",
+                    self.config.hotkey.key,
+                    self.config.hotkey.secondary_key.as_deref().unwrap_or("none")
+                );
                 let secondary_model = self.config.whisper.secondary_model.clone();
                 Some(hotkey::create_listener(
                     &self.config.hotkey,

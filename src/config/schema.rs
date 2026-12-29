@@ -237,6 +237,8 @@ const HOTKEY_KEY_CHOICES: &[&str] = &[
     "SCROLLLOCK",
     "INSERT",
     "MENU",
+    "APPS",
+    "COPILOT",
     "F13",
     "F14",
     "F15",
@@ -1071,6 +1073,15 @@ pub const CONFIG_KEYS: &[KeySpec] = &[
         "Hotkey",
         "Push-to-talk key",
         "evdev KEY_* name without the prefix, e.g. SCROLLLOCK or F13.",
+    ),
+    spec(
+        "hotkey.secondary_key",
+        "hotkey",
+        "secondary_key",
+        open(HOTKEY_KEY_CHOICES),
+        "Hotkey",
+        "Secondary push-to-talk key",
+        "Optional alternative hotkey key on Windows, e.g. APPS alongside COPILOT.",
     ),
     spec(
         "hotkey.mode",
@@ -3517,6 +3528,7 @@ pub fn resolve(key: &str, cfg: &Config) -> Option<Json> {
 
         "hotkey.enabled" => json!(cfg.hotkey.enabled),
         "hotkey.key" => json!(cfg.hotkey.key),
+        "hotkey.secondary_key" => opt_str(cfg.hotkey.secondary_key.as_ref()),
         "hotkey.mode" => json!(match cfg.hotkey.mode {
             ActivationMode::PushToTalk => "push_to_talk",
             ActivationMode::Toggle => "toggle",
